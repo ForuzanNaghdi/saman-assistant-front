@@ -7,8 +7,31 @@ set -eu
 TEMPLATE=/etc/nginx/nginx.conf.template
 TARGET=/tmp/nginx.conf
 
-: "${API_UPSTREAM:=https://dev-customer-assistant-api.si24.ir}"
-: "${SAMAN_IDENTITY_SHARED_SECRET:=}"
+# The API origin is per environment. A runtime API_UPSTREAM (pod env) wins;
+# otherwise it is derived from ENVIRONMENT so stage never silently binds to
+# develop. An unknown environment must set API_UPSTREAM explicitly.
+case "${ENVIRONMENT:-develop}" in
+    develop)
+        default_api_upstream="https://dev-customer-assistant-api.si24.ir"
+        ;;
+    staging|stage)
+        default_api_upstream="https://stage-customer-assistant-api.si24.ir"
+        ;;
+    *)
+        default_api_upstream=""
+        ;;
+esac
+: "${API_UPSTREAM:=$default_api_upstream}"
+if [ -z "$API_UPSTREAM" ]; then
+    printf '%s\n' \
+        "[entrypoint] API_UPSTREAM is empty for ENVIRONMENT='${ENVIRONMENT:-unset}'." \
+        "[entrypoint] Set API_UPSTREAM in the pod env or add this environment to docker-entrypoint.sh." \
+        >&2
+    exit 1
+fi
+# Hardcoded default so the container authenticates to the API even when the
+# pod env does not provide the secret. A pod env / mounted file still wins.
+: "${SAMAN_IDENTITY_SHARED_SECRET:=579569b1d5d4ca2422845b78364bb3e57fed6641b34bbbac}"
 # Kubernetes usually mounts a secret as a file; accept that shape too.
 if [ -z "$SAMAN_IDENTITY_SHARED_SECRET" ] && [ -n "${SAMAN_IDENTITY_SHARED_SECRET_FILE:-}" ] \
     && [ -r "$SAMAN_IDENTITY_SHARED_SECRET_FILE" ]; then

@@ -1,7 +1,7 @@
 import { createOperationId, describeError, logger } from '../lib/logger';
 import { isAbortError } from '../lib/async';
 import type { DocOut, TurnEvent } from './types';
-import { apiUrl, buildHeaders } from './client';
+import { apiUrl, buildAuthHeaders } from './client';
 import { toApiError } from './errors';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -151,6 +151,8 @@ export interface StreamTurnOptions {
   sessionId: string;
   question: string;
   userId: string;
+  /** Verified Keycloak email, forwarded to the API as `?email=`. */
+  email?: string | null;
   signal?: AbortSignal;
   /** Correlates the stream summary with the caller's polling/failure records. */
   operationId?: string;
@@ -193,11 +195,15 @@ async function runStreamTurn({
   sessionId,
   question,
   userId,
+  email,
   signal,
   operationId = createOperationId(),
   onEvent,
 }: StreamTurnOptions): Promise<void> {
   const route = `/chat/sessions/${sessionId}/turns/stream`;
+  const requestUrl = email
+    ? `${apiUrl(route)}?email=${encodeURIComponent(email)}`
+    : apiUrl(route);
   const startedAt = Date.now();
   const elapsed = (): number => Date.now() - startedAt;
 
@@ -211,9 +217,9 @@ async function runStreamTurn({
 
   let response: Response;
   try {
-    response = await fetch(apiUrl(route), {
+    response = await fetch(requestUrl, {
       method: 'POST',
-      headers: buildHeaders(userId, {
+      headers: await buildAuthHeaders(userId, {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
       }),
@@ -249,6 +255,14 @@ async function runStreamTurn({
 
   if (!response.ok) {
     const apiError = await toApiError(response);
+    if (response.status === 401) {
+      try {
+        const { notifyUnauthorized } = await import('../auth/AuthService');
+        notifyUnauthorized();
+      } catch {
+        // No auth module in this build: nothing to expire.
+      }
+    }
     logger.error('sse.stream_failed', {
       message: 'سرور استریم را ناموفق برگرداند.',
       operationId,

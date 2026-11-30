@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import type { SessionOut } from '../api/types';
+import type { AccountInfo } from '../auth/AuthService';
 import type { ServiceState } from '../hooks/useServiceStatus';
+import { AccountPanel } from './AccountPanel';
 import { IdentityPanel } from './IdentityPanel';
 import { ServiceStatus } from './ServiceStatus';
 import { SessionList } from './SessionList';
+import { SamanLogo } from './SamanLogo';
 
 interface SidebarProps {
   sessions: SessionOut[];
@@ -13,10 +16,12 @@ interface SidebarProps {
   identityInputRef: RefObject<HTMLInputElement>;
   serviceState: ServiceState;
   open: boolean;
+  account: AccountInfo | null;
   onClose: () => void;
   onSelect: (sessionId: string) => void;
   onNew: () => void;
   onSaveIdentity: (value: string) => void;
+  onLogout: () => void;
 }
 
 export function Sidebar({
@@ -26,10 +31,12 @@ export function Sidebar({
   identityInputRef,
   serviceState,
   open,
+  account,
   onClose,
   onSelect,
   onNew,
   onSaveIdentity,
+  onLogout,
 }: SidebarProps) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
@@ -49,7 +56,7 @@ export function Sidebar({
       <aside id="session-sidebar" className="sidebar" aria-label="فهرست گفتگوها">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            S
+            <SamanLogo />
           </span>
           <div className="brand-text">
             <strong>دستیار بیمهٔ سامان</strong>
@@ -90,13 +97,22 @@ export function Sidebar({
 
         <div className="sidebar-footer">
           <section className="sidebar-section">
-            <h2>هویت</h2>
-            <IdentityPanel
-              userId={userId}
-              inputRef={identityInputRef}
-              onSave={onSaveIdentity}
-            />
+            <h2>حساب کاربری</h2>
+            <AccountPanel account={account} onLogout={onLogout} />
           </section>
+
+          {/* An organizational identity always comes from the verified token,
+              so it is never editable. */}
+          {account === null ? (
+            <section className="sidebar-section">
+              <h2>هویت</h2>
+              <IdentityPanel
+                userId={userId}
+                inputRef={identityInputRef}
+                onSave={onSaveIdentity}
+              />
+            </section>
+          ) : null}
 
           <ServiceStatus state={serviceState} />
         </div>

@@ -41,6 +41,44 @@ export function buildHeaders(userId?: string | null, extra?: HeadersInit): Heade
 }
 
 /**
+ * Identity headers plus the organizational bearer token when a session exists.
+ *
+ * The module is imported lazily so the API layer still loads when Keycloak is
+ * not configured. The token is refreshed first (30s of validity left) and is
+ * only ever held in memory: it is never written to localStorage or
+ * sessionStorage and never logged.
+ */
+export async function buildAuthHeaders(
+  userId?: string | null,
+  extra?: HeadersInit,
+): Promise<Headers> {
+  const headers = buildHeaders(userId, extra);
+  try {
+    const { ensureFreshToken, TOKEN_MIN_VALIDITY_SECONDS } = await import(
+      '../auth/AuthService'
+    );
+    const token = await ensureFreshToken(TOKEN_MIN_VALIDITY_SECONDS);
+    if (token && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+  } catch {
+    // Without the auth module the request keeps the existing identity headers;
+    // this is the same behaviour as a build with no Keycloak configuration.
+  }
+  return headers;
+}
+
+/** Tells the auth layer that the server rejected the caller (401). */
+async function signalUnauthorized(): Promise<void> {
+  try {
+    const { notifyUnauthorized } = await import('../auth/AuthService');
+    notifyUnauthorized();
+  } catch {
+    // Nothing to expire when authentication is not part of this build.
+  }
+}
+
+/**
  * - `error` (default): foreground request, the failure is reported once here.
  * - `debug`: background polling where the caller reports the final outcome.
  * - `none`: caller owns the report.
@@ -107,7 +145,7 @@ export async function requestJson<T>(path: string, options: JsonRequestOptions =
     operationId = createOperationId(),
     failureLevel = 'error',
   } = options;
-  const headers = buildHeaders(userId, { Accept: accept });
+  const headers = await buildAuthHeaders(userId, { Accept: accept });
 
   let payload: BodyInit | undefined;
   if (body !== undefined) {
@@ -141,6 +179,7 @@ export async function requestJson<T>(path: string, options: JsonRequestOptions =
 
   if (!response.ok) {
     const apiError = await toApiError(response);
+    if (response.status === 401) await signalUnauthorized();
     if (failureLevel !== 'none') {
       logAt(failureLevel, 'api.request_failed', {
         message: 'سرور درخواست را ناموفق برگرداند.',

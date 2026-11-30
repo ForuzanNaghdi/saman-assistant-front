@@ -342,6 +342,92 @@ body {
   color: #ffb0b2;
 }
 
+/* ------------------------------------------------------------------ account */
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  background: rgba(4, 12, 30, 0.28);
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #34589e, #20396b);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.account-guest .account-avatar {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.account-info {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.account-name,
+.account-username {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-name {
+  color: #f2f6fd;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.account-username {
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 10.5px;
+  unicode-bidi: plaintext;
+}
+
+.account-logout {
+  flex: 0 0 auto;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.76);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 5px 9px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.account-logout:hover {
+  border-color: rgba(236, 50, 55, 0.5);
+  background: rgba(236, 50, 55, 0.16);
+  color: #ffffff;
+}
+
+.account-logout:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 2px;
+}
+
 /* ----------------------------------------------------------------- service */
 
 .service {
@@ -426,6 +512,22 @@ body {
 
 .chat-avatar .companion--compact {
   transform: scale(1.08);
+}
+
+/* نشان سامان در هدر؛ فقط وقتی سایدبار به کشو تبدیل می‌شود (≤860px) دیده
+   می‌شود، چون در آن حالت تنها برندِ روی صفحه است. */
+.chat-logo {
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 1px var(--si24-line);
 }
 
 .chat-heading {
@@ -1347,6 +1449,15 @@ body {
 
   .chat-header-start {
     gap: 9px;
+  }
+
+  /* در حالت کشو، برند در هدر جای آواتار «همراه» را می‌گیرد. */
+  .chat-avatar {
+    display: none;
+  }
+
+  .chat-logo {
+    display: grid;
   }
 }
 

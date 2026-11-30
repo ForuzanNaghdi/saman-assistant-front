@@ -3,6 +3,7 @@ import { deleteSession, listSessions, listTurns } from './api/chat';
 import { ApiError, messageForCode } from './api/errors';
 import { streamTurn } from './api/sse';
 import type { MessageOut, SessionOut } from './api/types';
+import type { AccountInfo } from './auth/AuthService';
 import { Banner } from './components/Banner';
 import { ChatHeader } from './components/ChatHeader';
 import { Composer } from './components/Composer';
@@ -12,6 +13,7 @@ import { Toast } from './components/Toast';
 import { useServiceStatus } from './hooks/useServiceStatus';
 import { useToast } from './hooks/useToast';
 import { isAbortError, sleep } from './lib/async';
+import { isDevIdentity, isLocalDevelopment } from './lib/environment';
 import { newDevUserId, newId } from './lib/ids';
 import { createOperationId, describeError, logger } from './lib/logger';
 import { readStorage, removeStorage, writeStorage } from './lib/storage';
@@ -25,7 +27,17 @@ const PENDING_WINDOW_MS = 5 * 60 * 1000;
 
 function loadUserId(): string {
   const stored = readStorage(USER_KEY)?.trim() ?? '';
-  if (IDENTITY_PATTERN.test(stored)) return stored;
+  // A generated `dev-*` id is a local-development convenience only. In stage,
+  // beta and production it is never accepted as an authenticated identity: the
+  // verified Keycloak `sub` is the only one, so a stale dev id is discarded.
+  const devAllowed = isLocalDevelopment();
+  if (IDENTITY_PATTERN.test(stored) && (devAllowed || !isDevIdentity(stored))) {
+    return stored;
+  }
+  if (!devAllowed) {
+    removeStorage(USER_KEY);
+    return '';
+  }
   const generated = newDevUserId();
   writeStorage(USER_KEY, generated);
   return generated;
@@ -70,8 +82,16 @@ function mergeTurns(items: MessageOut[], current: DisplayMessage[]): DisplayMess
   return optimistic.length > 0 ? [...displayed, ...optimistic] : displayed;
 }
 
-export function App() {
-  const [userId, setUserId] = useState<string>(loadUserId);
+interface AppProps {
+  /** Verified organizational account. */
+  account: AccountInfo | null;
+  onLogout: () => void;
+}
+
+export function App({ account, onLogout }: AppProps) {
+  // An organizational identity is the token's `sub` and is never editable; the
+  // stored id is only a fallback for the brief window before the token loads.
+  const [userId, setUserId] = useState<string>(() => account?.subject ?? loadUserId());
   const [sessions, setSessions] = useState<SessionOut[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
@@ -433,6 +453,7 @@ export function App() {
           sessionId: sid,
           question,
           userId: userIdRef.current,
+          email: account?.email ?? null,
           signal: controller.signal,
           operationId,
           onEvent: (event) => {
@@ -555,6 +576,7 @@ export function App() {
       }
     },
     [
+      account,
       bumpAndAbort,
       markUnanswered,
       refreshSessions,
@@ -632,6 +654,8 @@ export function App() {
     (value: string): void => {
       const trimmed = value.trim();
       if (!IDENTITY_PATTERN.test(trimmed)) return;
+      // Outside local development a generated `dev-*` id is not an identity.
+      if (!isLocalDevelopment() && isDevIdentity(trimmed)) return;
 
       bumpAndAbort();
       writeStorage(USER_KEY, trimmed);
@@ -699,6 +723,7 @@ export function App() {
         identityInputRef={identityInputRef}
         serviceState={serviceState}
         open={sidebarOpen}
+        account={account}
         onClose={() => setSidebarOpen(false)}
         onSelect={(target) => {
           setSidebarOpen(false);
@@ -706,6 +731,7 @@ export function App() {
         }}
         onNew={handleNewSession}
         onSaveIdentity={saveIdentity}
+        onLogout={onLogout}
       />
 
       <main className="chat">

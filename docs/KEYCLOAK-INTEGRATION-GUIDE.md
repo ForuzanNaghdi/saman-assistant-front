@@ -2,6 +2,11 @@
 
 How to add Keycloak authentication to a Vite + React + TypeScript project (like Safineh), as a single app — no microfrontend / module federation involved.
 
+> ℹ️ This is the generic pattern. What is **actually implemented in this
+> repository** (file by file, with the guest path, token lifecycle, logout and
+> the checklist for the Keycloak/backend teams) is documented in
+> [`KEYCLOAK-SSO.md`](./KEYCLOAK-SSO.md).
+
 The guide follows the same pattern used in this repository:
 
 ```
@@ -165,13 +170,21 @@ const initKeycloak = (onAuthenticatedCallback: () => void): void => {
       pkceMethod: "S256",
     })
     .then((authenticated: boolean) => {
+      // Never call doLogin() here. `check-sso` is a silent probe: if there is
+      // no session the app should render its own login screen and let the user
+      // click "login". Auto-login on boot causes an infinite redirect loop when
+      // the Keycloak session cannot be established (blocked third-party
+      // cookies, misspelled redirect URI, clock skew…).
       if (!authenticated) {
-        console.log("user is not authenticated..!");
-        doLogin();
+        // Show the login UI; the login button calls doLogin().
       }
       onAuthenticatedCallback();
     })
-    .catch(console.error);
+    .catch((error) => {
+      // Fall back to the login UI instead of redirecting.
+      void error;
+      onAuthenticatedCallback();
+    });
 };
 
 const doLogin = _kc.login;
@@ -190,7 +203,9 @@ const getUsername = () => {
 
 const getUserInfo = () => {
   return {
-    id: _kc.tokenParsed?.sid,
+    // `sub` is the stable user id. `sid` is the *session* id and changes
+    // on every login, so it must never be used as the user identity.
+    id: _kc.tokenParsed?.sub,
     name: _kc.tokenParsed?.preferred_username,
   };
 };
@@ -219,7 +234,14 @@ export default AuthService;
 | `checkLoginIframe: true` | Keycloak detects session changes (logout in another tab) via iframe polling. |
 | `updateToken(5)` | Refresh the token only if it expires within 5 seconds (used by the HTTP interceptor). |
 
-> In this repo, `onLoad: "check-sso"` is combined with `doLogin()` when `authenticated === false`, so effectively users are always sent to the login page. If you want a "login only when clicking login" app, keep `check-sso` and remove the automatic `doLogin()`.
+> **Do not call `doLogin()` when `authenticated === false`.** `check-sso` is a
+> silent probe; on `false` the app should render its own login screen and only
+> redirect after the user clicks the login button. Auto-login on boot causes a
+> redirect loop whenever the SSO session cannot be established (blocked
+> third-party cookies, wrong redirect URI, clock skew). Also set
+> `checkLoginIframe: false` when silent SSO is unreliable, and use
+> `silentCheckSsoFallback: true` so a blocked iframe degrades to
+> "not authenticated" instead of an error.
 
 ---
 

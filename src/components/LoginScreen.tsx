@@ -1,15 +1,19 @@
-import { useState } from 'react';
 import { Companion } from './Companion';
+import { SamanLogo } from './SamanLogo';
 
 interface LoginScreenProps {
   /**
    * شروع ورود سازمانی. وقتی Keycloak راه‌اندازی شد، این پروپ به
    * AuthService.doLogin وصل می‌شود (docs/KEYCLOAK-INTEGRATION-GUIDE.md).
-   * تا آن زمان دکمه یک توضیح درون‌خطی نشان می‌دهد.
+   * اگر build تنظیمات Keycloak نداشته باشد این پروپ وجود ندارد و به جای دکمه
+   * پیام توضیحی نشان داده می‌شود؛ مسیر مهمان حذف شده است.
    */
   onSso?: () => void;
-  /** ادامه با شناسهٔ مهمان روی همین مرورگر. */
-  onGuest: () => void;
+  /**
+   * پیام خطای ورود سازمانی: شکست راه‌اندازی Keycloak یا انقضای نشست.
+   * خالی بودن آن یعنی هیچ خطایی برای نمایش نیست.
+   */
+  error?: string | null;
 }
 
 const ICON_PROPS = {
@@ -57,31 +61,25 @@ const FEATURES = [
 ];
 
 const SSO_NOTICE =
-  'ورود با حساب سامان هنوز در این نسخه فعال نشده است. می‌توانید به‌عنوان مهمان ادامه دهید.';
+  'ورود با حساب کاربری بیمه سامان در این نسخه فعال نشده است. برای دسترسی با مدیر سامانه تماس بگیرید.';
 
 /**
  * صفحهٔ ورود دستیار.
  * جلد سرمه‌ای با نشان «همراه» و کارت ورود روی بوم روشن؛
- * دو مسیر: حساب سازمانی (Keycloak) و ادامه به‌عنوان مهمان.
+ * تنها مسیر ورود، حساب سازمانی (Keycloak) است.
  */
-export function LoginScreen({ onSso, onGuest }: LoginScreenProps) {
-  const [notice, setNotice] = useState<string | null>(null);
-
-  function handleSso(): void {
-    if (onSso) {
-      setNotice(null);
-      onSso();
-      return;
-    }
-    setNotice(SSO_NOTICE);
-  }
+export function LoginScreen({ onSso, error }: LoginScreenProps) {
+  // No guest path exists: without Keycloak settings the screen shows a notice
+  // instead of an action, so the card never silently locks the visitor out
+  // without explanation.
+  const infoNotice = onSso ? null : SSO_NOTICE;
 
   return (
     <div className="auth">
       <section className="auth-cover" aria-label="معرفی دستیار">
         <div className="auth-brand">
           <span className="auth-brand-mark" aria-hidden="true">
-            S
+            <SamanLogo />
           </span>
           <div className="auth-brand-text">
             <strong>دستیار بیمهٔ سامان</strong>
@@ -135,37 +133,28 @@ export function LoginScreen({ onSso, onGuest }: LoginScreenProps) {
           </div>
 
           <div className="auth-actions">
-            <button type="button" className="auth-primary" onClick={handleSso}>
-              <svg {...ICON_PROPS} aria-hidden="true">
-                <path d="M12 3.5 5 6.2v5.1c0 4.3 2.9 7.5 7 9.2 4.1-1.7 7-4.9 7-9.2V6.2Z" />
-                <path d="m9.3 12.1 1.9 1.9 3.5-3.7" />
-              </svg>
-              ورود با  حساب کاربری بیمه سامان
-            </button>
-
-            <div className="auth-divider" role="separator">
-              یا
-            </div>
-
-            <button
-              type="button"
-              className="auth-secondary"
-              onClick={onGuest}
-            >
-              <svg {...ICON_PROPS} aria-hidden="true">
-                <circle cx="12" cy="8.4" r="3.6" />
-                <path d="M5.5 20c.7-3.4 3.2-5.3 6.5-5.3s5.8 1.9 6.5 5.3" />
-              </svg>
-              ادامه به‌عنوان مهمان
-            </button>
-            <p className="auth-hint">
-              بدون نیاز به حساب؛ یک شناسهٔ آزمایشی روی همین مرورگر ساخته
-              می‌شود.
-            </p>
+            {onSso ? (
+              <button type="button" className="auth-primary" onClick={onSso}>
+                <svg {...ICON_PROPS} aria-hidden="true">
+                  <path d="M12 3.5 5 6.2v5.1c0 4.3 2.9 7.5 7 9.2 4.1-1.7 7-4.9 7-9.2V6.2Z" />
+                  <path d="m9.3 12.1 1.9 1.9 3.5-3.7" />
+                </svg>
+                ورود با حساب کاربری بیمه سامان
+              </button>
+            ) : null}
           </div>
 
           <div className="auth-live" aria-live="polite">
-            {notice ? (
+            {error ? (
+              <div className="auth-notice auth-notice-error" role="alert">
+                <svg {...ICON_PROPS} aria-hidden="true">
+                  <circle cx="12" cy="12" r="8.5" />
+                  <path d="M12 7.5v5" />
+                  <path d="m14.4 10.8-4.8 3.2" />
+                </svg>
+                <span>{error}</span>
+              </div>
+            ) : infoNotice ? (
               <div className="auth-notice">
                 <svg {...ICON_PROPS} aria-hidden="true">
                   <circle cx="12" cy="12" r="8.5" />
@@ -178,7 +167,7 @@ export function LoginScreen({ onSso, onGuest }: LoginScreenProps) {
                     stroke="none"
                   />
                 </svg>
-                <span>{notice}</span>
+                <span>{infoNotice}</span>
               </div>
             ) : null}
           </div>

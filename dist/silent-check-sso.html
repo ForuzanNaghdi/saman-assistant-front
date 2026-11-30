@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <title>silent-check-sso</title>
+  </head>
+  <body>
+    <script>
+      /*
+       * keycloak-js loads this page in a hidden iframe while the app boots
+       * (onLoad: 'check-sso'). The page reports its own URL to the parent so
+       * keycloak-js can read the SSO state from it. No token is handled here,
+       * and nothing is stored.
+       *
+       * Browsers that block third-party cookies may not let the Keycloak
+       * cookies be read from inside this iframe. keycloak-js then falls back to
+       * treating the visitor as unauthenticated (silentCheckSsoFallback), and
+       * the login screen appears. Clicking the SSO button still performs a
+       * top-level redirect, which is not affected by that restriction.
+       */
+      parent.postMessage(location.href, location.origin);
+    </script>
+  </body>
+</html>

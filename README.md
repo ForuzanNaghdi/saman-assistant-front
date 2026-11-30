@@ -15,7 +15,7 @@ React 18، TypeScript و Vite.
 
 ```bash
 npm install
-cp .env.example .env   # اختیاری؛ پیش‌فرض‌ها برای بک‌اند محلی کافی است
+cp .env.example .env 
 npm run dev
 ```
 
@@ -23,15 +23,11 @@ npm run dev
 
 ```bash
 npm run typecheck
-npm run build      # خروجی در dist/
-npm run preview    # پیش‌نمایش خروجی تولید
+npm run build      
+npm run preview    
 ```
 
-## استقرار
+## ورود سازمانی (Keycloak)
 
-ایمیج Docker یک nginx است که فایل‌های `dist/` را سرو می‌کند و مسیرهای
-`/api/*` (و همچنین `/chat`، `/ingestion` و `/health`) را با هدرِ گیت‌وی به API
-فوروارد می‌کند؛ مرورگر درخواست‌ها را زیر `/api` می‌سازد تا از قاعدهٔ اینگرس
-عبور نکند. `API_UPSTREAM` و `SAMAN_IDENTITY_SHARED_SECRET` در زمان اجرا خوانده
-می‌شوند.
-جزئیات، متغیرها و روش دیدن لاگ در Argo: [`docs/deployment.md`](docs/deployment.md).
+فرانت‌اند از Keycloak با Authorization Code + PKCE پشتیبانی می‌کند. 
+

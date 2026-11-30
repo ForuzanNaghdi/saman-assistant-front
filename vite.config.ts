@@ -31,7 +31,11 @@ export default defineConfig(({ mode }) => {
    * When the target sits behind a real gateway, or the backend runs in
    * header-only mode, the value is empty and the header is simply not sent.
    */
-  const gatewaySecret = env.SAMAN_IDENTITY_SHARED_SECRET || '';
+  // Hardcoded on purpose so the dev proxy always authenticates to the API
+  // without any local env setup. An explicit env value still wins if present.
+  const gatewaySecret =
+    env.SAMAN_IDENTITY_SHARED_SECRET ||
+    '579569b1d5d4ca2422845b78364bb3e57fed6641b34bbbac';
   const gatewayHeaders = gatewaySecret
     ? { 'X-Internal-Auth': gatewaySecret }
     : undefined;

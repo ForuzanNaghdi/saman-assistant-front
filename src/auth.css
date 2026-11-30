@@ -459,6 +459,13 @@
   margin-top: 3px;
 }
 
+.auth-notice-error {
+  border-color: rgba(236, 50, 55, 0.32);
+  border-inline-start-color: var(--si24-red);
+  background: var(--si24-red-soft);
+  color: var(--si24-red-deep);
+}
+
 .auth-legal {
   margin: 0;
   color: var(--si24-muted);

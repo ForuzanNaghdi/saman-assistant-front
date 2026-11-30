@@ -1,4 +1,5 @@
 import { Companion } from './Companion';
+import { SamanLogo } from './SamanLogo';
 
 interface ChatHeaderProps {
   title: string;
@@ -57,6 +58,9 @@ export function ChatHeader({
         <div className="chat-identity">
           <span className="chat-avatar" aria-hidden="true">
             <Companion size={40} compact />
+          </span>
+          <span className="chat-logo" aria-hidden="true">
+            <SamanLogo />
           </span>
           <div className="chat-heading">
             <h1>{title}</h1>

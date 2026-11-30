@@ -15,6 +15,8 @@ const MESSAGES: Record<string, string> = {
   upload_too_large: 'حجم فایل از سقف مجاز بیشتر است.',
   unsupported_upload: 'نوع فایل پشتیبانی نمی‌شود.',
   http_error: 'درخواست کامل نشد.',
+  http_401: 'نشست شما منقضی شده است. لطفاً دوباره وارد شوید.',
+  http_403: 'دسترسی شما به این بخش مجاز نیست.',
 
   SESSION_NOT_FOUND: 'این گفتگو یافت نشد.',
   STORE_UNAVAILABLE: 'سرویس ذخیره‌سازی گفتگو در دسترس نیست.',
